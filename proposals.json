@@ -1,0 +1,22 @@
+[
+  {
+    "id": "prop-1795850995043-2pqid",
+    "clientName": "New Client Organization",
+    "projectTitle": "Strategic Scope of Work",
+    "deliverables": "1. Phase 1: Assessment & Strategy\n2. Phase 2: Implementation & Delivery\n3. Phase 3: QA & Production Handover",
+    "price": "$25,000",
+    "status": "Draft",
+    "createdAt": "2026-11-28T07:29:55.043Z",
+    "updatedAt": "2026-11-28T07:29:55.043Z"
+  },
+  {
+    "id": "prop-1",
+    "clientName": "Acme Corp",
+    "projectTitle": "Enterprise Cloud Infrastructure & Security Modernization",
+    "deliverables": "1. Multi-region AWS architecture design & VPC peering\n2. IAM Zero-Trust role audit & compliance enforcement\n3. Automated CI/CD deployment pipelines with rollback\n4. 24/7 incident monitoring and SRE runbook delivery",
+    "price": "$48,500",
+    "status": "Draft",
+    "createdAt": "2026-11-28T12:00:00.000Z",
+    "updatedAt": "2026-11-28T12:00:00.000Z"
+  }
+]

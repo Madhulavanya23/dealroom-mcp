@@ -1,0 +1,25 @@
+{
+  "name": "dealroom-mcp",
+  "version": "1.0.0",
+  "description": "Interactive B2B client proposal & approval portal with MCP server integration",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": [
+    "mcp",
+    "b2b",
+    "proposals",
+    "express",
+    "modelcontextprotocol"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.6.0",
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "zod": "^3.24.2"
+  }
+}

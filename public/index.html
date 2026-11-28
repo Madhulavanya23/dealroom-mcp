@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-slate-50">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DealRoom — Client Proposal & Approval Portal</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+              800: '#3730a3',
+              900: '#312e81',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Google Fonts Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    [x-cloak] { display: none !important; }
+    .custom-scrollbar::-webkit-scrollbar { width: 5px; height: 5px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+  </style>
+</head>
+<body class="h-full text-slate-800 flex flex-col antialiased select-none-form">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Top App Bar -->
+  <header class="bg-white border-b border-slate-200 h-16 flex items-center justify-between px-4 sm:px-6 z-20 flex-shrink-0">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-600 to-indigo-500 flex items-center justify-center text-white shadow-md shadow-brand-500/20">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+        </svg>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="font-bold text-lg text-slate-900 tracking-tight">DealRoom</span>
+          <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1.5 animate-pulse"></span>
+            MCP Active
+          </span>
+        </div>
+        <p class="text-xs text-slate-500 hidden sm:block">Interactive B2B Proposal & Approval Portal</p>
+      </div>
+    </div>
+
+    <!-- Center: View Mode Toggle -->
+    <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 shadow-inner">
+      <button id="btn-mode-editor" onclick="setViewMode('editor')" class="flex items-center gap-2 px-4 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 bg-white text-slate-800 shadow-sm">
+        <svg class="w-4 h-4 text-brand-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+        </svg>
+        <span>Editor Mode</span>
+      </button>
+      <button id="btn-mode-client" onclick="setViewMode('client')" class="flex items-center gap-2 px-4 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition-all duration-150">
+        <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+        </svg>
+        <span>Public Client View</span>
+      </button>
+    </div>
+
+    <!-- Right: MCP Info / Refresh status -->
+    <div class="flex items-center gap-3">
+      <div class="hidden lg:flex items-center gap-2 text-xs text-slate-500">
+        <span id="sync-dot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+        <span id="sync-text">Live 3s Poll</span>
+      </div>
+      <button onclick="openMcpModal()" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium flex items-center gap-1.5 transition shadow-sm">
+        <svg class="w-3.5 h-3.5 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+        </svg>
+        <span>MCP Config</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Body -->
+  <div class="flex flex-1 overflow-hidden">
+    
+    <!-- Left Sidebar: Proposals List -->
+    <aside id="sidebar-container" class="w-80 sm:w-88 border-r border-slate-200 bg-white flex flex-col flex-shrink-0">
+      
+      <!-- Sidebar Header -->
+      <div class="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+        <div>
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">All Proposals</h2>
+          <p id="proposals-count" class="text-xs text-slate-400">Loading...</p>
+        </div>
+        <button onclick="createNewProposalDraft()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-sm transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+          </svg>
+          <span>New</span>
+        </button>
+      </div>
+
+      <!-- Search Input -->
+      <div class="p-3 border-b border-slate-100">
+        <div class="relative">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+          </svg>
+          <input 
+            type="text" 
+            id="search-input" 
+            oninput="handleSearch(this.value)" 
+            placeholder="Search proposals..." 
+            class="w-full pl-9 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white text-slate-700 placeholder-slate-400"
+          >
+        </div>
+      </div>
+
+      <!-- Proposals Scrollable List -->
+      <div id="proposals-list" class="flex-1 overflow-y-auto p-3 space-y-2 custom-scrollbar">
+        <!-- Rendered by JS -->
+      </div>
+
+      <!-- Sidebar Footer (live indicator) -->
+      <div class="p-3 border-t border-slate-100 bg-slate-50/50 flex items-center justify-between text-[11px] text-slate-500">
+        <div class="flex items-center gap-1.5">
+          <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+          <span>Auto-sync every 3s</span>
+        </div>
+        <button onclick="fetchProposals(true)" class="hover:text-slate-800 text-slate-400 p-1">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+          </svg>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content Stage -->
+    <main class="flex-1 overflow-y-auto bg-slate-50 flex flex-col custom-scrollbar">
+      
+      <!-- Empty State -->
+      <div id="empty-state" class="hidden flex-1 flex flex-col items-center justify-center p-8 text-center">
+        <div class="w-16 h-16 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-brand-600 mb-4 shadow-sm">
+          <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+          </svg>
+        </div>
+        <h3 class="text-base font-semibold text-slate-800 mb-1">No Proposal Selected</h3>
+        <p class="text-xs text-slate-500 max-w-sm mb-4">Select an existing proposal from the sidebar or click "New" to start crafting a proposal.</p>
+        <button onclick="createNewProposalDraft()" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-sm transition">
+          Create Sample Proposal
+        </button>
+      </div>
+
+      <!-- VIEW 1: EDITOR MODE -->
+      <div id="view-editor" class="p-6 max-w-5xl w-full mx-auto space-y-6">
+        
+        <!-- Proposal Title Banner & Action Bar -->
+        <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <div class="flex items-center gap-3">
+              <span id="editor-status-pill" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold">
+                <!-- Status badge -->
+              </span>
+              <span id="editor-proposal-id" class="text-xs font-mono text-slate-400">ID: --</span>
+            </div>
+            <h1 id="editor-heading-title" class="text-2xl font-bold text-slate-900 tracking-tight mt-1.5">Acme Corp Proposal</h1>
+            <p id="editor-meta-info" class="text-xs text-slate-500 mt-1">Last saved: --</p>
+          </div>
+
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <button onclick="setViewMode('client')" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5 shadow-sm transition">
+              <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+              </svg>
+              <span>Preview Client View</span>
+            </button>
+            <button id="btn-save-proposal" onclick="saveProposal()" class="px-5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-md shadow-brand-500/25 transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+              </svg>
+              <span>Save Changes</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Editor Form Card -->
+        <div class="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-6">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- Client Name -->
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">Client Organization Name</label>
+              <input 
+                type="text" 
+                id="form-client-name" 
+                oninput="markFormDirty()" 
+                placeholder="e.g. Acme Corp, Globex Industries" 
+                class="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white text-slate-900 transition"
+              >
+            </div>
+
+            <!-- Price -->
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">Total Investment / Price</label>
+              <input 
+                type="text" 
+                id="form-price" 
+                oninput="markFormDirty()" 
+                placeholder="e.g. $48,500 or €35,000" 
+                class="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white text-slate-900 font-semibold transition"
+              >
+            </div>
+          </div>
+
+          <!-- Project Title -->
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">Project / Proposal Title</label>
+            <input 
+              type="text" 
+              id="form-project-title" 
+              oninput="markFormDirty()" 
+              placeholder="e.g. Enterprise Cloud Infrastructure & Security Modernization" 
+              class="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white text-slate-900 transition"
+            >
+          </div>
+
+          <!-- Deliverables -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-600">Scope of Work & Deliverables</label>
+              <span class="text-[11px] text-slate-400">Plain text or bullet points</span>
+            </div>
+            <textarea 
+              id="form-deliverables" 
+              rows="7" 
+              oninput="markFormDirty()" 
+              placeholder="List specific milestones, deliverables, timelines, or SLA guarantees..."
+              class="w-full px-4 py-3 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white text-slate-900 transition leading-relaxed"
+            ></textarea>
+          </div>
+
+          <!-- Form Bottom Metadata & Hint -->
+          <div class="pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-500">
+            <div class="flex items-center gap-2">
+              <svg class="w-4 h-4 text-brand-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+              </svg>
+              <span>Tip: Claude can auto-generate proposals directly through the MCP tool <code class="bg-slate-100 px-1 py-0.5 rounded text-indigo-700 font-mono">create_proposal</code>.</span>
+            </div>
+            <div id="form-dirty-indicator" class="hidden text-amber-600 font-medium flex items-center gap-1">
+              <span class="w-2 h-2 rounded-full bg-amber-500"></span> Unsaved changes
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- VIEW 2: PUBLIC CLIENT VIEW -->
+      <div id="view-client" class="hidden p-6 max-w-4xl w-full mx-auto space-y-6">
+        
+        <!-- Public Client View Notice Bar -->
+        <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center flex-shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path>
+              </svg>
+            </div>
+            <div>
+              <p class="text-xs font-bold text-indigo-950">Public Client Portal View</p>
+              <p class="text-xs text-indigo-700">This is the secure, interactive view presented to client stakeholders for digital sign-off.</p>
+            </div>
+          </div>
+          <button onclick="copyShareableLink()" class="px-3.5 py-1.5 rounded-lg bg-white border border-indigo-200 text-indigo-800 hover:bg-indigo-100 text-xs font-semibold transition flex items-center gap-1.5 flex-shrink-0">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+            </svg>
+            <span id="copy-link-text">Copy Share Link</span>
+          </button>
+        </div>
+
+        <!-- Formal Proposal Document Card -->
+        <div class="bg-white rounded-3xl border border-slate-200/80 shadow-xl overflow-hidden">
+          
+          <!-- Document Header -->
+          <div class="bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white p-8 sm:p-10 relative overflow-hidden">
+            <div class="absolute -right-10 -bottom-10 w-64 h-64 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+            <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-6 relative z-10">
+              <div>
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium bg-white/10 text-indigo-200 border border-white/10 mb-3">
+                  <span>Executive Statement of Work</span>
+                </div>
+                <h1 id="client-view-title" class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight leading-snug">
+                  --
+                </h1>
+                <p class="text-sm text-indigo-200 mt-2">
+                  Prepared for: <strong id="client-view-client" class="text-white font-semibold">--</strong>
+                </p>
+              </div>
+
+              <!-- Price & Status Card -->
+              <div class="bg-white/10 backdrop-blur-md rounded-2xl p-4 sm:text-right border border-white/15 flex-shrink-0">
+                <p class="text-[11px] uppercase tracking-wider text-indigo-200 font-semibold">Total Investment</p>
+                <p id="client-view-price" class="text-2xl font-bold text-white mt-0.5">--</p>
+                <div id="client-view-status-badge" class="mt-2 inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold">
+                  <!-- Dynamic status -->
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Document Body -->
+          <div class="p-8 sm:p-10 space-y-8">
+            
+            <!-- Scope & Deliverables Section -->
+            <div>
+              <div class="flex items-center gap-2 mb-4">
+                <span class="w-2.5 h-2.5 rounded-full bg-brand-600"></span>
+                <h2 class="text-sm font-bold uppercase tracking-wider text-slate-700">Deliverables & Scope of Engagement</h2>
+              </div>
+              <div id="client-view-deliverables" class="bg-slate-50 border border-slate-200/80 rounded-2xl p-6 text-sm text-slate-700 leading-relaxed whitespace-pre-line font-normal">
+                --
+              </div>
+            </div>
+
+            <!-- Commercial Summary -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 border-t border-slate-100">
+              <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/60">
+                <p class="text-xs text-slate-500 font-medium">Pricing Model</p>
+                <p class="text-sm font-bold text-slate-900 mt-1">Fixed Milestone</p>
+              </div>
+              <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/60">
+                <p class="text-xs text-slate-500 font-medium">Contract Reference</p>
+                <p id="client-view-ref" class="text-sm font-mono font-bold text-slate-900 mt-1">#PROP-001</p>
+              </div>
+              <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/60">
+                <p class="text-xs text-slate-500 font-medium">Validity Period</p>
+                <p class="text-sm font-bold text-slate-900 mt-1">30 Days from Issue</p>
+              </div>
+            </div>
+
+            <!-- Digital Sign-off Section -->
+            <div id="approval-section" class="pt-6 border-t border-slate-200">
+              
+              <!-- State A: Draft (Approval pending) -->
+              <div id="approval-pending-box" class="bg-slate-50 border border-slate-200 rounded-2xl p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
+                <div>
+                  <h3 class="text-base font-bold text-slate-900">Digital Acceptance & Sign-off</h3>
+                  <p class="text-xs text-slate-500 mt-1 max-w-md">By clicking "Approve & Sign Proposal", you confirm acceptance of the scope, milestones, and investment listed above.</p>
+                </div>
+
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-shrink-0">
+                  <button 
+                    id="btn-approve-proposal" 
+                    onclick="approveProposal()" 
+                    class="px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-sm font-bold shadow-lg shadow-emerald-600/30 flex items-center justify-center gap-2 transition"
+                  >
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path>
+                    </svg>
+                    <span>Approve & Sign Proposal</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- State B: Already Approved -->
+              <div id="approval-completed-box" class="hidden bg-emerald-50 border border-emerald-200 rounded-2xl p-6 sm:p-8">
+                <div class="flex items-start gap-4">
+                  <div class="w-10 h-10 rounded-full bg-emerald-600 text-white flex items-center justify-center flex-shrink-0 shadow-md">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path>
+                    </svg>
+                  </div>
+                  <div>
+                    <h3 class="text-base font-bold text-emerald-900">Proposal Approved & Executed</h3>
+                    <p class="text-xs text-emerald-700 mt-1">This agreement is legally binding and in full effect.</p>
+                    <div class="mt-3 inline-flex items-center gap-2 text-xs font-medium text-emerald-800 bg-white/80 px-3 py-1.5 rounded-lg border border-emerald-200">
+                      <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                      </svg>
+                      <span id="approved-timestamp-label">Approved on --</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- MCP Configuration & Testing Modal -->
+  <div id="mcp-modal" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-xl w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+        <div class="flex items-center gap-2">
+          <div class="w-7 h-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+            </svg>
+          </div>
+          <h3 class="font-bold text-slate-900 text-sm">MCP Server & Claude Desktop Integration</h3>
+        </div>
+        <button onclick="closeMcpModal()" class="text-slate-400 hover:text-slate-600 p-1">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-4 text-xs text-slate-600 leading-relaxed">
+        <p>This server exposes an MCP tool named <strong class="text-slate-900 font-semibold font-mono">create_proposal</strong> using <strong class="text-indigo-600">SSEServerTransport</strong> at <code class="bg-slate-100 px-1 py-0.5 rounded text-indigo-700">/sse</code> and <code class="bg-slate-100 px-1 py-0.5 rounded text-indigo-700">/messages</code>.</p>
+
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Claude Desktop Configuration (<code class="text-slate-500">claude_desktop_config.json</code>)</label>
+          <pre id="mcp-config-snippet" class="bg-slate-900 text-slate-100 p-3 rounded-xl font-mono text-[11px] overflow-x-auto leading-normal">
+{
+  "mcpServers": {
+    "dealroom": {
+      "url": "http://localhost:3000/sse"
+    }
+  }
+}</pre>
+        </div>
+
+        <div class="p-3 bg-indigo-50 border border-indigo-100 rounded-xl">
+          <div class="font-bold text-indigo-950 mb-1">MCP Tool Signature:</div>
+          <p class="font-mono text-indigo-900 text-[11px]">create_proposal(clientName, projectTitle, deliverables, price)</p>
+          <p class="text-indigo-700 text-[11px] mt-1">When called, proposals are automatically added in status 'Draft' and will appear in the sidebar within 3 seconds!</p>
+        </div>
+
+        <!-- Quick Test MCP Simulator -->
+        <div class="pt-2">
+          <button onclick="simulateMcpCreate()" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold flex items-center justify-center gap-2 transition">
+            <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path>
+            </svg>
+            <span>Simulate MCP Tool Call: "Wayne Enterprises Proposal"</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Client Application Script -->
+  <script>
+    // State
+    let proposals = [];
+    let currentProposalId = null;
+    let currentViewMode = 'editor'; // 'editor' | 'client'
+    let isFormDirty = false;
+    let searchQuery = '';
+
+    // Initialize
+    window.addEventListener('DOMContentLoaded', async () => {
+      // Check URL query parameters for direct link support: ?proposal=id&view=client
+      const urlParams = new URLSearchParams(window.location.search);
+      const urlProposalId = urlParams.get('proposal');
+      const urlView = urlParams.get('view');
+
+      if (urlView === 'client') {
+        currentViewMode = 'client';
+      }
+
+      await fetchProposals(false);
+
+      if (urlProposalId && proposals.some(p => p.id === urlProposalId)) {
+        selectProposal(urlProposalId);
+      } else if (proposals.length > 0) {
+        selectProposal(proposals[0].id);
+      }
+
+      updateViewModeUI();
+
+      // Start live 3-second polling
+      setInterval(() => fetchProposals(false), 3000);
+    });
+
+    // Fetch proposals from REST API
+    async function fetchProposals(forceToast = false) {
+      try {
+        const res = await fetch('/api/proposals');
+        if (!res.ok) throw new Error('Failed to fetch proposals');
+        const data = await res.json();
+        
+        // Update proposals state
+        proposals = data;
+        renderSidebar();
+
+        // If current selected proposal exists in the updated data
+        if (currentProposalId) {
+          const updatedCurrent = proposals.find(p => p.id === currentProposalId);
+          if (updatedCurrent) {
+            // Update client view always
+            renderClientView(updatedCurrent);
+
+            // In editor view: only update fields if user isn't actively dirtying the inputs
+            if (!isFormDirty) {
+              renderEditorView(updatedCurrent);
+            }
+          }
+        } else if (proposals.length > 0) {
+          selectProposal(proposals[0].id);
+        }
+
+        // Pulse live sync indicator
+        pulseSync();
+        if (forceToast) showToast('Proposals refreshed', 'info');
+      } catch (err) {
+        console.error('Auto-refresh error:', err);
+      }
+    }
+
+    function pulseSync() {
+      const dot = document.getElementById('sync-dot');
+      if (dot) {
+        dot.classList.add('scale-125');
+        setTimeout(() => dot.classList.remove('scale-125'), 300);
+      }
+    }
+
+    // Render left sidebar
+    function renderSidebar() {
+      const listEl = document.getElementById('proposals-list');
+      const countEl = document.getElementById('proposals-count');
+
+      const filtered = proposals.filter(p => {
+        if (!searchQuery) return true;
+        const q = searchQuery.toLowerCase();
+        return (p.clientName && p.clientName.toLowerCase().includes(q)) ||
+               (p.projectTitle && p.projectTitle.toLowerCase().includes(q)) ||
+               (p.deliverables && p.deliverables.toLowerCase().includes(q));
+      });
+
+      countEl.textContent = `${proposals.length} total proposal${proposals.length === 1 ? '' : 's'}`;
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `
+          <div class="text-center py-8 text-xs text-slate-400">
+            No proposals found
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(p => {
+        const isSelected = p.id === currentProposalId;
+        const isApproved = p.status === 'Approved';
+
+        const statusBadge = isApproved
+          ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Approved</span>`
+          : `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Draft</span>`;
+
+        return `
+          <div 
+            onclick="selectProposal('${p.id}')"
+            class="group cursor-pointer p-3 rounded-xl border transition-all duration-150 ${
+              isSelected 
+                ? 'bg-brand-50 border-brand-300 shadow-sm ring-1 ring-brand-300' 
+                : 'bg-white border-slate-200/80 hover:border-slate-300 hover:bg-slate-50/70'
+            }"
+          >
+            <div class="flex items-start justify-between gap-2">
+              <h4 class="font-bold text-xs text-slate-900 truncate ${isSelected ? 'text-brand-900' : ''}">
+                ${escapeHtml(p.clientName || 'Untitled Client')}
+              </h4>
+              ${statusBadge}
+            </div>
+            <p class="text-[11px] text-slate-500 line-clamp-1 mt-1 font-medium">
+              ${escapeHtml(p.projectTitle || 'Untitled Project')}
+            </p>
+            <div class="flex items-center justify-between mt-2 pt-1.5 border-t border-slate-100/70 text-[10px] text-slate-400">
+              <span class="font-bold text-slate-700">${escapeHtml(p.price || '$0')}</span>
+              <span>${formatDate(p.updatedAt || p.createdAt)}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Select Proposal
+    function selectProposal(id) {
+      if (isFormDirty) {
+        if (!confirm('You have unsaved changes in the editor. Discard and switch?')) {
+          return;
+        }
+      }
+
+      currentProposalId = id;
+      isFormDirty = false;
+      document.getElementById('form-dirty-indicator').classList.add('hidden');
+
+      const proposal = proposals.find(p => p.id === id);
+      if (!proposal) return;
+
+      document.getElementById('empty-state').classList.add('hidden');
+      renderEditorView(proposal);
+      renderClientView(proposal);
+      renderSidebar();
+    }
+
+    // Render Editor View
+    function renderEditorView(p) {
+      document.getElementById('editor-heading-title').textContent = `${p.clientName || 'New'} Proposal`;
+      document.getElementById('editor-proposal-id').textContent = `ID: ${p.id}`;
+      document.getElementById('editor-meta-info').textContent = `Updated: ${formatDateFull(p.updatedAt || p.createdAt)}`;
+
+      const statusPill = document.getElementById('editor-status-pill');
+      if (p.status === 'Approved') {
+        statusPill.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200';
+        statusPill.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1.5"></span>Approved';
+      } else {
+        statusPill.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200';
+        statusPill.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-500 mr-1.5"></span>Draft';
+      }
+
+      document.getElementById('form-client-name').value = p.clientName || '';
+      document.getElementById('form-project-title').value = p.projectTitle || '';
+      document.getElementById('form-price').value = p.price || '';
+      document.getElementById('form-deliverables').value = p.deliverables || '';
+    }
+
+    // Render Client View
+    function renderClientView(p) {
+      document.getElementById('client-view-title').textContent = p.projectTitle || 'Proposal Agreement';
+      document.getElementById('client-view-client').textContent = p.clientName || 'Client';
+      document.getElementById('client-view-price').textContent = p.price || '$0.00';
+      document.getElementById('client-view-deliverables').textContent = p.deliverables || 'No scope details specified.';
+      document.getElementById('client-view-ref').textContent = `#${p.id.toUpperCase()}`;
+
+      const statusBadge = document.getElementById('client-view-status-badge');
+      const pendingBox = document.getElementById('approval-pending-box');
+      const completedBox = document.getElementById('approval-completed-box');
+
+      if (p.status === 'Approved') {
+        statusBadge.className = 'mt-2 inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30';
+        statusBadge.innerHTML = '✓ Approved';
+        
+        pendingBox.classList.add('hidden');
+        completedBox.classList.remove('hidden');
+        document.getElementById('approved-timestamp-label').textContent = `Approved on ${formatDateFull(p.approvedAt || p.updatedAt || new Date().toISOString())}`;
+      } else {
+        statusBadge.className = 'mt-2 inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-400/30';
+        statusBadge.innerHTML = '● Pending Approval';
+
+        pendingBox.classList.remove('hidden');
+        completedBox.classList.add('hidden');
+      }
+    }
+
+    // Switch View Mode
+    function setViewMode(mode) {
+      currentViewMode = mode;
+      updateViewModeUI();
+    }
+
+    function updateViewModeUI() {
+      const editorBtn = document.getElementById('btn-mode-editor');
+      const clientBtn = document.getElementById('btn-mode-client');
+      const editorView = document.getElementById('view-editor');
+      const clientView = document.getElementById('view-client');
+
+      if (currentViewMode === 'editor') {
+        editorBtn.className = 'flex items-center gap-2 px-4 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 bg-white text-slate-800 shadow-sm';
+        clientBtn.className = 'flex items-center gap-2 px-4 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition-all duration-150';
+        editorView.classList.remove('hidden');
+        clientView.classList.add('hidden');
+      } else {
+        clientBtn.className = 'flex items-center gap-2 px-4 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 bg-white text-slate-800 shadow-sm';
+        editorBtn.className = 'flex items-center gap-2 px-4 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition-all duration-150';
+        editorView.classList.add('hidden');
+        clientView.classList.remove('hidden');
+      }
+    }
+
+    // Save Proposal (PUT /api/proposals/:id)
+    async function saveProposal() {
+      if (!currentProposalId) return;
+
+      const payload = {
+        clientName: document.getElementById('form-client-name').value.trim(),
+        projectTitle: document.getElementById('form-project-title').value.trim(),
+        price: document.getElementById('form-price').value.trim(),
+        deliverables: document.getElementById('form-deliverables').value.trim()
+      };
+
+      try {
+        const btn = document.getElementById('btn-save-proposal');
+        btn.disabled = true;
+        btn.innerHTML = `<span class="animate-spin mr-1">↻</span> Saving...`;
+
+        const res = await fetch(`/api/proposals/${currentProposalId}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        if (!res.ok) throw new Error('Save failed');
+        const updated = await res.json();
+
+        // Update local state
+        const idx = proposals.findIndex(p => p.id === currentProposalId);
+        if (idx !== -1) {
+          proposals[idx] = updated;
+        }
+
+        isFormDirty = false;
+        document.getElementById('form-dirty-indicator').classList.add('hidden');
+
+        renderSidebar();
+        renderEditorView(updated);
+        renderClientView(updated);
+
+        showToast('Proposal saved successfully!', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Error saving proposal: ' + err.message, 'error');
+      } finally {
+        const btn = document.getElementById('btn-save-proposal');
+        btn.disabled = false;
+        btn.innerHTML = `
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+          </svg>
+          <span>Save Changes</span>
+        `;
+      }
+    }
+
+    // Approve Proposal (POST /api/proposals/:id/approve)
+    async function approveProposal() {
+      if (!currentProposalId) return;
+
+      try {
+        const btn = document.getElementById('btn-approve-proposal');
+        btn.disabled = true;
+        btn.innerHTML = `<span class="animate-spin mr-1">↻</span> Processing Sign-off...`;
+
+        const res = await fetch(`/api/proposals/${currentProposalId}/approve`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' }
+        });
+
+        if (!res.ok) throw new Error('Approval failed');
+        const updated = await res.json();
+
+        // Update local state
+        const idx = proposals.findIndex(p => p.id === currentProposalId);
+        if (idx !== -1) {
+          proposals[idx] = updated;
+        }
+
+        renderSidebar();
+        renderEditorView(updated);
+        renderClientView(updated);
+
+        showToast('Proposal approved & signed successfully!', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Error approving proposal: ' + err.message, 'error');
+      } finally {
+        const btn = document.getElementById('btn-approve-proposal');
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = `
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path>
+            </svg>
+            <span>Approve & Sign Proposal</span>
+          `;
+        }
+      }
+    }
+
+    // Create New Proposal
+    async function createNewProposalDraft() {
+      const newProposal = {
+        clientName: 'New Client Organization',
+        projectTitle: 'Strategic Scope of Work',
+        deliverables: '1. Phase 1: Assessment & Strategy\n2. Phase 2: Implementation & Delivery\n3. Phase 3: QA & Production Handover',
+        price: '$25,000'
+      };
+
+      try {
+        const res = await fetch('/api/proposals', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(newProposal)
+        });
+        if (!res.ok) throw new Error('Failed to create proposal');
+        const created = await res.json();
+
+        proposals.unshift(created);
+        selectProposal(created.id);
+        setViewMode('editor');
+        showToast('New draft proposal created!', 'success');
+      } catch (err) {
+        showToast('Failed to create proposal: ' + err.message, 'error');
+      }
+    }
+
+    // Simulate MCP Tool Call
+    async function simulateMcpCreate() {
+      const sample = {
+        clientName: 'Wayne Enterprises',
+        projectTitle: 'Next-Gen Satellite Uplink Security Mesh',
+        deliverables: '1. Quantum-resistant encryption handshake protocols\n2. Real-time telemetry intrusion detection\n3. Dedicated ground station failover redundancy',
+        price: '$95,000'
+      };
+
+      try {
+        const res = await fetch('/api/proposals', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(sample)
+        });
+        if (!res.ok) throw new Error('Simulation failed');
+        const created = await res.json();
+        closeMcpModal();
+        await fetchProposals(false);
+        selectProposal(created.id);
+        showToast('MCP Tool call simulated: Wayne Enterprises added!', 'success');
+      } catch (err) {
+        showToast('Error: ' + err.message, 'error');
+      }
+    }
+
+    // UI Helpers
+    function markFormDirty() {
+      isFormDirty = true;
+      document.getElementById('form-dirty-indicator').classList.remove('hidden');
+    }
+
+    function handleSearch(val) {
+      searchQuery = val;
+      renderSidebar();
+    }
+
+    function copyShareableLink() {
+      const url = `${window.location.origin}/?proposal=${currentProposalId}&view=client`;
+      navigator.clipboard.writeText(url).then(() => {
+        const text = document.getElementById('copy-link-text');
+        text.textContent = 'Copied Link!';
+        setTimeout(() => text.textContent = 'Copy Share Link', 2000);
+        showToast('Shareable client link copied to clipboard!', 'info');
+      });
+    }
+
+    function openMcpModal() {
+      document.getElementById('mcp-modal').classList.remove('hidden');
+    }
+
+    function closeMcpModal() {
+      document.getElementById('mcp-modal').classList.add('hidden');
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      
+      let bg = 'bg-slate-900 text-white';
+      if (type === 'success') bg = 'bg-emerald-600 text-white';
+      if (type === 'error') bg = 'bg-rose-600 text-white';
+      if (type === 'info') bg = 'bg-indigo-600 text-white';
+
+      toast.className = `${bg} px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2 transform transition-all duration-300 pointer-events-auto translate-y-2 opacity-0`;
+      toast.innerHTML = `<span>${message}</span>`;
+      
+      container.appendChild(toast);
+      
+      // Animate in
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      // Animate out
+      setTimeout(() => {
+        toast.classList.add('opacity-0', '-translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    function formatDate(dateStr) {
+      if (!dateStr) return '';
+      const d = new Date(dateStr);
+      return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    }
+
+    function formatDateFull(dateStr) {
+      if (!dateStr) return '';
+      const d = new Date(dateStr);
+      return d.toLocaleDateString(undefined, { 
+        year: 'numeric', 
+        month: 'short', 
+        day: 'numeric', 
+        hour: '2-digit', 
+        minute: '2-digit' 
+      });
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+  </script>
+</body>
+</html>
