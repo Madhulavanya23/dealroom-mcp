@@ -3,8 +3,10 @@ import cors from 'cors';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { randomUUID } from 'crypto';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { SSEServerTransport } from '@modelcontextprotocol/sdk/server/sse.js';
+import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { z } from 'zod';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -87,7 +89,7 @@ app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
 // --- MCP Server Factory ---
-// Each SSE connection gets its own connected McpServer instance
+// Creates a configured McpServer instance with the create_proposal tool
 function createMcpServerInstance() {
   const server = new McpServer({
     name: 'dealroom-mcp',
@@ -120,10 +122,11 @@ function createMcpServerInstance() {
   return server;
 }
 
-// Map of active SSE session transports: sessionId -> { transport, server }
+// =========================================================================
+// 1. MCP SSE Transport Endpoints (/sse & /messages)
+// =========================================================================
 const sseSessions = new Map();
 
-// --- MCP SSE Endpoints ---
 // GET /sse - Client establishes SSE stream
 app.get('/sse', async (req, res) => {
   console.log('[MCP SSE] New client connection request to /sse');
@@ -180,7 +183,82 @@ app.post('/messages', async (req, res) => {
   }
 });
 
-// --- REST API Endpoints ---
+// =========================================================================
+// 2. MCP Streamable HTTP Transport Endpoints (/mcp - POST, GET, DELETE)
+// =========================================================================
+// Map of active Streamable HTTP session transports: sessionId -> { transport, mcpServer }
+const streamableSessions = new Map();
+
+const handleStreamableMcp = async (req, res) => {
+  const sessionId = req.headers['mcp-session-id'];
+  let session = sessionId ? streamableSessions.get(sessionId) : null;
+
+  if (!session) {
+    // If request includes a sessionId that doesn't exist and it's not a new session init
+    if (sessionId) {
+      return res.status(404).json({
+        error: 'Session not found',
+        message: `No active session for sessionId=${sessionId}`
+      });
+    }
+
+    // Only POST requests without a session ID can initialize a new session
+    if (req.method !== 'POST') {
+      return res.status(400).json({
+        error: 'Bad Request',
+        message: 'Initialization request must be POST'
+      });
+    }
+
+    const transport = new StreamableHTTPServerTransport({
+      sessionIdGenerator: () => randomUUID(),
+      enableJsonResponse: true
+    });
+    const mcpServer = createMcpServerInstance();
+
+    transport.onclose = () => {
+      if (transport.sessionId) {
+        console.log(`[MCP Streamable HTTP] Session closed: ${transport.sessionId}`);
+        streamableSessions.delete(transport.sessionId);
+      }
+    };
+
+    try {
+      await mcpServer.connect(transport);
+      await transport.handleRequest(req, res, req.body);
+      if (transport.sessionId) {
+        streamableSessions.set(transport.sessionId, { transport, mcpServer });
+        console.log(`[MCP Streamable HTTP] Session initialized: ${transport.sessionId}`);
+      }
+    } catch (err) {
+      console.error('[MCP Streamable HTTP] Error handling initialization request:', err);
+      if (!res.headersSent) {
+        res.status(500).json({ error: err.message });
+      }
+    }
+  } else {
+    try {
+      await session.transport.handleRequest(req, res, req.body);
+      if (req.method === 'DELETE') {
+        console.log(`[MCP Streamable HTTP] Session terminated via DELETE: ${sessionId}`);
+        streamableSessions.delete(sessionId);
+      }
+    } catch (err) {
+      console.error(`[MCP Streamable HTTP] Error handling request for session ${sessionId}:`, err);
+      if (!res.headersSent) {
+        res.status(500).json({ error: err.message });
+      }
+    }
+  }
+};
+
+app.post('/mcp', handleStreamableMcp);
+app.get('/mcp', handleStreamableMcp);
+app.delete('/mcp', handleStreamableMcp);
+
+// =========================================================================
+// 3. REST API Endpoints
+// =========================================================================
 
 // GET /api/proposals - List all proposals
 app.get('/api/proposals', (req, res) => {
@@ -262,7 +340,8 @@ app.get('/api/health', (req, res) => {
   res.json({
     status: 'ok',
     service: 'DealRoom',
-    activeSessions: sseSessions.size,
+    activeSseSessions: sseSessions.size,
+    activeStreamableSessions: streamableSessions.size,
     proposalsCount: proposals.length,
     timestamp: new Date().toISOString()
   });
@@ -281,9 +360,10 @@ app.get('*', (req, res, next) => {
 const server = app.listen(PORT, () => {
   console.log(`====================================================`);
   console.log(`🚀 DealRoom Server running on http://localhost:${PORT}`);
-  console.log(`📡 MCP SSE Endpoint:    http://localhost:${PORT}/sse`);
-  console.log(`💬 MCP Messages POST:   http://localhost:${PORT}/messages`);
-  console.log(`📄 Web UI Portal:       http://localhost:${PORT}`);
+  console.log(`📡 MCP SSE Endpoint:            http://localhost:${PORT}/sse`);
+  console.log(`💬 MCP Messages POST:           http://localhost:${PORT}/messages`);
+  console.log(`🌊 MCP Streamable HTTP (/mcp):  http://localhost:${PORT}/mcp`);
+  console.log(`📄 Web UI Portal:               http://localhost:${PORT}`);
   console.log(`====================================================`);
 });
 

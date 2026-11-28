@@ -37,6 +37,8 @@ The portal will be live at:
 - Web UI: **http://localhost:3000**
 - MCP SSE Endpoint: **http://localhost:3000/sse**
 - MCP Messages: **http://localhost:3000/messages**
+- MCP Streamable HTTP: **http://localhost:3000/mcp** (POST, GET, DELETE)
+
 
 ---
 

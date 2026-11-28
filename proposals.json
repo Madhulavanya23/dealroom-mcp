@@ -1,5 +1,15 @@
 [
   {
+    "id": "prop-1795857089693-2tcnf",
+    "clientName": "Cyberdyne Systems",
+    "projectTitle": "Automated Defense Neural Network",
+    "deliverables": "1. Autonomous monitoring\n2. Real-time threat detection\n3. Zero-loss failover",
+    "price": ",000",
+    "status": "Draft",
+    "createdAt": "2026-11-28T09:11:29.693Z",
+    "updatedAt": "2026-11-28T09:11:29.693Z"
+  },
+  {
     "id": "prop-1795850995043-2pqid",
     "clientName": "New Client Organization",
     "projectTitle": "Strategic Scope of Work",
